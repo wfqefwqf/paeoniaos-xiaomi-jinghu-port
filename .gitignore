@@ -1,0 +1,59 @@
+# SPDX-License-Identifier: Apache-2.0
+# Strict zero-binary / zero-commercial-blob policy for public git repository
+
+# Build outputs & caches
+build/
+out/
+dist/
+__pycache__/
+*.py[cod]
+*.o
+*.a
+*.lo
+*.la
+*.pp
+*.log
+
+# Generated local DeviceTree sources & binaries (generated via scripts/extract_jinghu_dts.py)
+boards/xiaomi/jinghu/entry06_id09080101_rev0.dts
+*.dtb
+*.dtbo
+
+# Generated early-bringup tables from local BYOF SDK
+early-bringup/stage1-init/src/jinghu_module_paths.inc
+jinghu_module_paths.inc
+
+# Forbidden proprietary / binary / archive artifacts
+*.so
+*.so.*
+*.ko
+*.img
+*.erofs
+*.hap
+*.apk
+*.abc
+*.ta
+*.bin
+*.fw
+*.aml
+*.uobp
+*.key
+*.pem
+*.der
+*.p12
+*.ttf
+*.otf
+*.sdf
+*.zip
+*.tar
+*.gz
+*.xz
+*.zst
+*.7z
+*.rar
+
+# Editor & OS metadata
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

@@ -1,0 +1,111 @@
+# SPDX-License-Identifier: Apache-2.0
+# Xiaomi Pad 7 Ultra (jinghu / XRING O1) board-port manifest.
+# This is a measured Stage 0 board port. It does not claim PaeoniaOS boot support.
+schema_version: "1.0"
+
+device:
+  vendor: "Xiaomi"
+  model: "Xiaomi Pad 7 Ultra"
+  codename: "jinghu"
+  model_number: "25032RP42C"
+  form_factor: "tablet"
+  arch: "arm64"
+
+soc:
+  family: "xiaomi-xring-o1"
+  cpu_clusters: "2x Cortex-X925 + 4x Cortex-A725 + 2x Cortex-A725 + 2x Cortex-A520"
+  bsp_repo: "PaeoniaOS-Devices/xiaomi-xring-o1-bsp"
+  bsp_profile: "xiaomi/jinghu"
+  device_overlay_repo: "PaeoniaOS-Devices/xiaomi-xring-o1-kernel"
+  kernel_repo: "PaeoniaOS-Devices/xiaomi-xring-o1-kernel"
+
+compatibility:
+  core_min_version: "0.2.0"
+  builder_min_version: "0.2.0"
+
+engineering_stage: "stage-0"
+
+bootloader:
+  official_unlock_required: true
+  ab_slots: true
+  # Planning only. Virtual A/B extents overlap on this build. No direct LP writes.
+  target_slot: "b"
+
+kernel:
+  version: "6.18.21-android17-5-g284297031c53-abogki553682993-4k"
+  branch: "main"
+  tag: "unreleased-jinghu-stage0"
+  dtbo_target: "boards/xiaomi/jinghu/entry06_id09080101_rev0.dts"
+  lz4p_ultra: false
+  custom_kmods: []
+
+display:
+  driver: "xring-drm-dpu-vdi-d1p"
+  resolution: "3200x2136"
+  max_refresh_hz: 120
+  ltpo: true
+  dpi: 275
+  dp_alt_mode: "unverified"
+
+gpu:
+  hardware: "Arm Immortalis-G925 MC16"
+  primary_engine: "mali-hybris-g925"
+  tpidr_el0_trampoline: true
+  fallback_mesa_driver: "panvk"
+
+sidecar:
+  enabled: false
+  bionic_api_level: 35
+  services: []
+
+selinux:
+  target_mode: "permissive"
+  enforcement_model: "permissive"
+  two_stage_boot_done: false
+  zero_neverallow: true
+
+power:
+  charge_bypass_percent: 80
+  standby_cpu_budget_pct: 5.0
+
+safety:
+  oled_bri_zero_guard: true
+  untouched_bootchain_partitions:
+    - "xloader_a"
+    - "xloader_b"
+    - "bl2_a"
+    - "bl2_b"
+    - "bl31_a"
+    - "bl31_b"
+    - "uefi_a"
+    - "uefi_b"
+    - "tee_a"
+    - "tee_b"
+    - "pvmfw_a"
+    - "pvmfw_b"
+    - "gpt"
+  ufs_readonly_partitions:
+    - "persist"
+    - "nvram"
+    - "nvdata"
+    - "nvcfg"
+    - "protect_f"
+    - "protect_s"
+    - "auth_cert_a"
+    - "auth_cert_b"
+    - "rom_ext_a"
+    - "rom_ext_b"
+
+byof_inputs:
+  zero_remote_blobs: true
+  local_partitions:
+    - "boot_a"
+    - "init_boot_a"
+    - "vendor_a"
+    - "odm_a"
+    - "system_dlkm_a"
+    - "vendor_dlkm_a"
+    - "odm_dlkm_a"
+    - "vendor_boot_a"
+    - "dtbo_a"
+    - "vbmeta_a"

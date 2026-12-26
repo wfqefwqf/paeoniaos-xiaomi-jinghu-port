@@ -1,0 +1,20 @@
+[English](HARDWARE.md) | **简体中文**
+
+# 小米平板 7 Ultra（`jinghu`）硬件矩阵
+
+本矩阵记录原厂平板和 O80 设备树中已经确认的板级事实。`源码参考`表示
+PaeoniaOS 尚未在 `jinghu` 上完成构建或启动验证。
+
+| 子系统 | 原厂板级证据 | PaeoniaOS 状态 |
+| --- | --- | --- |
+| 芯片 / 内存 | XRING O1，12 GiB，十核 | 复用 O1 公共层，Stage 0 |
+| 屏幕 | 双 DSI DSC OLED，每路 1600x2136，合计 3200x2136，60/90/120 Hz | 源码参考 |
+| GPU | Immortalis-G925 MC16，原厂 `mali_kbase.ko` | 源码参考，计划 PanVK 回退 |
+| 触控 | `xiaomi-touch-jinghu`、Goodix，21360x32000 坐标 | 源码参考 |
+| 键盘 | Nanosic 磁吸键盘和触摸板 | 源码参考 |
+| 音频 | 8 个 CS35L43/CS35L45 功放节点 | 源码参考 |
+| 无线 | MT6639 Wi-Fi/蓝牙 | 需要原厂固件和 ABI |
+| 电源 | MCA 电池/充电、Hall、USB-C | 源码参考 |
+| 指纹 / 主动笔 | 私有 MITEE 与 BLE 协议 | 未验证 |
+
+该平板 profile 不包含 `dijun` 手机的基带、1440x3200 屏幕、640 dpi 和双扬声器假设。

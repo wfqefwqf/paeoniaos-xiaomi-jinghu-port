@@ -1,0 +1,35 @@
+diff --git a/common/display-vdi/src/composer_vdi/dijun_vdi_entry.cpp b/common/display-vdi/src/composer_vdi/dijun_vdi_entry.cpp
+index 37fb39b..6c7ca88 100644
+--- a/common/display-vdi/src/composer_vdi/dijun_vdi_entry.cpp
++++ b/common/display-vdi/src/composer_vdi/dijun_vdi_entry.cpp
+@@ -46,6 +46,7 @@
+ #include "composer_exports.h"
+ 
+ #include "dijun_drm.h"
++#include "xring_panel_defaults.h"
+ #include "dijun_sys.h"
+ #include "uapi/dijun_drm_uapi.h"
+ 
+@@ -3987,8 +3988,8 @@ void DrainAodIpcSocket(VdiState &state, int ipcFd)
+ 					state.wbEngine.active_rch_mask);
+ 				uint16_t fv = static_cast<uint16_t>(DIJUN_DPU_VIDEO_RCH_MASK & ~otherMask);
+ 				uint16_t fg = static_cast<uint16_t>(DIJUN_DPU_GRAPHIC_RCH_MASK & ~otherMask);
+-				const int32_t w = kms.fb_width > 0 ? static_cast<int32_t>(kms.fb_width) : 1440;
+-				const int32_t h = kms.fb_height > 0 ? static_cast<int32_t>(kms.fb_height) : 3200;
++				const int32_t w = kms.fb_width > 0 ? static_cast<int32_t>(kms.fb_width) : XRING_PANEL_DEFAULT_WIDTH;
++				const int32_t h = kms.fb_height > 0 ? static_cast<int32_t>(kms.fb_height) : XRING_PANEL_DEFAULT_HEIGHT;
+ 				int32_t picked = dijun_dpu_pick_rch_from_pool(0, 0, 0, w, h, w, h, &fv, &fg);
+ 				if (picked >= 0)
+ 					kms.last_client_rch_id = picked;
+@@ -9146,9 +9147,9 @@ int32_t PrepareDisplayLayers(uint32_t devId, bool &needFlushFb)
+ 			if (disp->kms.has_cmdlist_rch_pool) {
+ 				if (reserveClientSlot) {
+ 					const int32_t cw = disp->kms.fb_width > 0 ?
+-						static_cast<int32_t>(disp->kms.fb_width) : 1440;
++						static_cast<int32_t>(disp->kms.fb_width) : XRING_PANEL_DEFAULT_WIDTH;
+ 					const int32_t ch = disp->kms.fb_height > 0 ?
+-						static_cast<int32_t>(disp->kms.fb_height) : 3200;
++						static_cast<int32_t>(disp->kms.fb_height) : XRING_PANEL_DEFAULT_HEIGHT;
+ 					clientRch = dijun_dpu_pick_rch_from_pool(
+ 						0, 0, 0, cw, ch, cw, ch, &freeVideoMask, &freeGfxMask);
+ 					if (clientRch < 0)

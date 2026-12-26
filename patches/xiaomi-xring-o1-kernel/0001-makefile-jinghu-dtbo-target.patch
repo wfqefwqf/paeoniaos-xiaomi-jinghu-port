@@ -1,0 +1,32 @@
+diff --git a/Makefile b/Makefile
+index e7e162c..061a8ae 100644
+--- a/Makefile
++++ b/Makefile
+@@ -17,7 +17,7 @@ OVL_CUST_SRCS := $(sort $(wildcard $(ROOT)/overlays/custom/*.dtso))
+ OVL_CUST_TARGETS := $(patsubst $(ROOT)/overlays/custom/%.dtso,$(B)/overlays/%.dtbo,$(OVL_CUST_SRCS))
+ OVL_TARGETS := $(OVL_ROOT_TARGETS) $(OVL_CUST_TARGETS)
+ 
+-.PHONY: all overlays dtboimg dtboimg-hmos verify check audit clean
++.PHONY: all overlays jinghu-dtbo dtboimg dtboimg-hmos verify check audit clean
+ 
+ .DEFAULT_GOAL := overlays
+ 
+@@ -25,6 +25,18 @@ all: overlays
+ 
+ overlays: $(OVL_TARGETS)
+ 
++# Compile the measured Xiaomi Pad 7 Ultra O80 board DTBO. This is deliberately
++# separate from the dijun USB overlay path and never writes a device partition.
++JINGHU_DTS := $(ROOT)/boards/xiaomi/jinghu/entry06_id09080101_rev0.dts
++JINGHU_DTBO := $(B)/boards/xiaomi/jinghu/entry06_id09080101_rev0.dtbo
++
++jinghu-dtbo: $(JINGHU_DTBO)
++
++$(JINGHU_DTBO): $(JINGHU_DTS)
++	@mkdir -p $(@D)
++	$(CPP) $(OVL_CPPFLAGS) $< -o $@.pp
++	$(DTC) -q -@ -I dts -O dtb -o $@ $@.pp 2>$@.dtc.log
++
+ $(B)/overlays/%.dtbo: $(ROOT)/overlays/%.dts
+ 	@mkdir -p $(@D)
+ 	$(CPP) $(OVL_CPPFLAGS) $< -o $@.pp

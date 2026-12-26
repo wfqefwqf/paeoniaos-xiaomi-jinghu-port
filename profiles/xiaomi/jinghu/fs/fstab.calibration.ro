@@ -1,0 +1,9 @@
+# SPDX-License-Identifier: Apache-2.0
+# Offline review fragment for jinghu OS4.0.6.0 only. No auto-mount.
+# Raw nvram and any modem, rom_ext or auth_cert devices remain unmounted.
+# Never include Android fs_mgr flags that check, repair or format storage.
+/dev/block/by-name/persist   /mnt/vendor/persist   ext4 ro,norecovery,nodev,nosuid,noexec,noauto 0 0
+/dev/block/by-name/protect_f /mnt/vendor/protect_f ext4 ro,norecovery,nodev,nosuid,noexec,noauto 0 0
+/dev/block/by-name/protect_s /mnt/vendor/protect_s ext4 ro,norecovery,nodev,nosuid,noexec,noauto 0 0
+/dev/block/by-name/nvdata    /mnt/vendor/nvdata    ext4 ro,norecovery,nodev,nosuid,noexec,noauto 0 0
+/dev/block/by-name/nvcfg     /mnt/vendor/nvcfg     ext4 ro,norecovery,nodev,nosuid,noexec,noauto 0 0

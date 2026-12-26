@@ -1,0 +1,206 @@
+diff --git a/early-bringup/stage1-init/src/dijun_stage1_main.c b/early-bringup/stage1-init/src/dijun_stage1_main.c
+index 37aeda1..e84778d 100644
+--- a/early-bringup/stage1-init/src/dijun_stage1_main.c
++++ b/early-bringup/stage1-init/src/dijun_stage1_main.c
+@@ -4,6 +4,7 @@
+  */
+ #define _GNU_SOURCE
+ #include "stage1_router.h"
++#include "stage1_board.h"
+ 
+ #include <dirent.h>
+ #include <errno.h>
+@@ -67,7 +68,8 @@ static void kmsg_log(const char *msg) {
+     int fd = open("/dev/kmsg", O_WRONLY | O_CLOEXEC);
+     if (fd < 0) return;
+     char line[256];
+-    int n = snprintf(line, sizeof(line), "<6>dijun-stage1-init: %s\n", msg);
++    int n = snprintf(line, sizeof(line), "<6>%s-stage1-init: %s\n",
++                     PAEONIA_STAGE1_LABEL, msg);
+     if (n > 0 && (size_t)n < sizeof(line)) {
+         ssize_t wr = write(fd, line, (size_t)n);
+         (void)wr;
+@@ -373,7 +375,7 @@ int stage1_pivot_to_recovery_tx_ex(const char *newroot, int is_charger_mode,
+     int fallback_fd = -1;
+     const char *fallback_name = NULL;
+     static const char *const kFallbackEntries[] = {
+-        "/dijun-compat-v1/hmos-probe",
++        PAEONIA_STAGE1_COMPAT_DIR "/hmos-probe",
+         "/init.hmos.stage2",
+         "/bin/init"
+     };
+@@ -535,12 +537,14 @@ int stage1_pivot_to_recovery_tx(const char *newroot, int is_charger_mode,
+ int main(int argc, char **argv, char **envp) {
+     /* Offline CLI self-check mode (safe on host or chroot when PID != 1) */
+     if (argc >= 2 && strcmp(argv[1], "--version") == 0) {
+-        printf("dijun-stage1-init v2.1.0 (slot-b smart router, LZ4-legacy 02214c18)\n");
++        printf("%s-stage1-init v2.1.0 (slot-b smart router, LZ4-legacy 02214c18)\n",
++               PAEONIA_STAGE1_LABEL);
+         return 0;
+     }
+ 
+     if (getpid() != 1) {
+-        printf("dijun-stage1-init: non-PID1 invocation, exiting cleanly.\n");
++        printf("%s-stage1-init: non-PID1 invocation, exiting cleanly.\n",
++               PAEONIA_STAGE1_LABEL);
+         return 0;
+     }
+ 
+@@ -576,7 +580,7 @@ int main(int argc, char **argv, char **envp) {
+         kmsg_log("WARN: missing/invalid androidboot.slot_suffix, safe fallback to _b");
+     }
+ 
+-    int has_hmos_probe = (access("/dijun-compat-v1/hmos-probe", X_OK) == 0);
++    int has_hmos_probe = (access(PAEONIA_STAGE1_COMPAT_DIR "/hmos-probe", X_OK) == 0);
+     int usb_attached = stage1_is_typec_partner_attached("/sys");
+     int volup = poll_volumeup_500ms();
+ 
+@@ -596,9 +600,18 @@ int main(int argc, char **argv, char **envp) {
+      * Only load stage1 early modules when entering Recovery/Fastbootd or when hmos-probe is absent. */
+     if (plan.route != STAGE1_ROUTE_HMOS_MAIN || !has_hmos_probe) {
+         stage1_mod_stats_t mstats;
+-        if (stage1_load_early_modules("/lib/modules", "O1_dijun", NULL, NULL, &mstats) != 0) {
++#ifdef PAEONIA_JINGHU_MODULES
++        if (stage1_load_jinghu_modules("/lib/modules", cmdline, NULL, NULL, &mstats) != 0) {
++            (void)stage1_bounded_recovery(
++                "FATAL: jinghu HWID mismatch or early module failure", 5U, &kSysPivotOps);
++            return 1;
++        }
++#else
++        if (stage1_load_early_modules("/lib/modules", PAEONIA_STAGE1_MODULE_PROFILE,
++                                      NULL, NULL, &mstats) != 0) {
+             kmsg_log("WARN: stage1_load_early_modules returned error");
+         }
++#endif
+         if (!plan.djbc_consumed && access("/dev/block/by-name/misc", R_OK) == 0) {
+             if (stage1_decide_route("/dev/block/by-name/misc", volup,
+                                     cmdline, bootconfig, usb_attached, &plan) != 0) {
+@@ -659,7 +672,7 @@ int main(int argc, char **argv, char **envp) {
+     (void)umount2("/sys", MNT_DETACH);
+     (void)umount2("/proc", MNT_DETACH);
+     static const char *const kHmosEntries[] = {
+-        "/dijun-compat-v1/hmos-probe",
++        PAEONIA_STAGE1_COMPAT_DIR "/hmos-probe",
+         "/init.hmos.stage2",
+         "/bin/init"
+     };
+diff --git a/early-bringup/stage1-init/src/stage1_router.c b/early-bringup/stage1-init/src/stage1_router.c
+index 5b9da47..2326a7d 100644
+--- a/early-bringup/stage1-init/src/stage1_router.c
++++ b/early-bringup/stage1-init/src/stage1_router.c
+@@ -3,6 +3,7 @@
+  */
+ #define _GNU_SOURCE
+ #include "stage1_router.h"
++#include "stage1_board.h"
+ #include "../common/dijun_boot_ctrl.h"
+ #include "../common/lz4_tiny.h"
+ 
+@@ -221,7 +222,7 @@ static int real_finit_ko(const char *mod_root, const char *ko_name, const char *
+     snprintf(cand, sizeof(cand), "%s/%s", mod_root, ko_name);
+     int found = (stat(cand, &st) == 0 && S_ISREG(st.st_mode));
+ 
+-    if (!found) {
++    if (!found && !strchr(ko_name, '/')) {
+         DIR *d = opendir(mod_root);
+         if (!d) return -1;
+         struct dirent *de;
+@@ -251,6 +252,10 @@ static int real_finit_ko(const char *mod_root, const char *ko_name, const char *
+     return (rc == 0) ? 0 : -1;
+ }
+ 
++#ifdef PAEONIA_JINGHU_MODULES
++#include "jinghu_modules.inc"
++#endif
++
+ int stage1_load_early_modules(const char *mod_root, const char *board_id,
+                               stage1_ko_load_hook_t test_hook, void *user_ctx,
+                               stage1_mod_stats_t *out_stats) {
+@@ -847,7 +852,7 @@ int stage1_prepare_recovery_or_fallback(const char *recovery_img_path,
+         return 1;
+     }
+ 
+-    /* Persist mode file into unpacked recovery /run/dijun_recovery_mode */
++    /* Persist mode file into unpacked recovery /run/<board>_recovery_mode */
+     char run_dir[512], mode_file[512];
+     snprintf(run_dir, sizeof(run_dir), "%s/run", dest_root_dir);
+     if ((mkdir(run_dir, 0755) != 0 && errno != EEXIST) || chmod(run_dir, 0755) != 0) {
+@@ -857,10 +862,11 @@ int stage1_prepare_recovery_or_fallback(const char *recovery_img_path,
+         snprintf(io_plan->reason, sizeof(io_plan->reason), "fallback_hmos_recovery_mode_write_fail");
+         return 1;
+     }
+-    snprintf(mode_file, sizeof(mode_file), "%s/run/dijun_recovery_mode", dest_root_dir);
++    snprintf(mode_file, sizeof(mode_file), "%s/run/%s", dest_root_dir,
++             PAEONIA_STAGE1_RECOVERY_MODE_NAME);
+     int mfd = open(mode_file, O_WRONLY | O_CREAT | O_TRUNC | O_NOFOLLOW | O_CLOEXEC, 0644);
+     if (mfd < 0) {
+-        s1_set_err(err_buf, err_cap, "cannot open /run/dijun_recovery_mode");
++        s1_set_err(err_buf, err_cap, "cannot open recovery mode marker");
+         io_plan->route = STAGE1_ROUTE_HMOS_MAIN;
+         io_plan->fallback_from_corrupt_recovery = 1;
+         snprintf(io_plan->reason, sizeof(io_plan->reason), "fallback_hmos_recovery_mode_write_fail");
+@@ -894,7 +900,7 @@ int stage1_prepare_recovery_or_fallback(const char *recovery_img_path,
+     }
+     if (close(mfd) != 0) wfail = 1;
+     if (wfail) {
+-        s1_set_err(err_buf, err_cap, "failed writing /run/dijun_recovery_mode");
++        s1_set_err(err_buf, err_cap, "failed writing recovery mode marker");
+         io_plan->route = STAGE1_ROUTE_HMOS_MAIN;
+         io_plan->fallback_from_corrupt_recovery = 1;
+         snprintf(io_plan->reason, sizeof(io_plan->reason), "fallback_hmos_recovery_mode_write_fail");
+diff --git a/early-bringup/stage1-init/src/stage1_router.h b/early-bringup/stage1-init/src/stage1_router.h
+index bdd203f..0111d39 100644
+--- a/early-bringup/stage1-init/src/stage1_router.h
++++ b/early-bringup/stage1-init/src/stage1_router.h
+@@ -75,6 +75,12 @@ int stage1_load_early_modules(const char *mod_root, const char *board_id,
+                               stage1_ko_load_hook_t test_hook, void *user_ctx,
+                               stage1_mod_stats_t *out_stats);
+ 
++#ifdef PAEONIA_JINGHU_MODULES
++int stage1_load_jinghu_modules(const char *root, const char *cmdline,
++                               stage1_ko_load_hook_t hook, void *ctx,
++                               stage1_mod_stats_t *out);
++#endif
++
+ /* Check strict token-boundary offline charger mode (androidboot.mode=charger / bootmode=charger) */
+ int stage1_boot_text_requests_charger(const char *txt);
+ 
+diff --git a/early-bringup/stage1-init/tests/test_mod10b_stage1_charger_route.c b/early-bringup/stage1-init/tests/test_mod10b_stage1_charger_route.c
+index ce234bc..4b97c9d 100644
+--- a/early-bringup/stage1-init/tests/test_mod10b_stage1_charger_route.c
++++ b/early-bringup/stage1-init/tests/test_mod10b_stage1_charger_route.c
+@@ -20,6 +20,7 @@
+ #endif
+ 
+ #include "stage1_router.h"
++#include "stage1_board.h"
+ #include "../common/dijun_boot_ctrl.h"
+ 
+ #include <dirent.h>
+@@ -342,7 +343,7 @@ static void test_t5_recovery_unpack_and_fallback(const char *tmp_dir)
+ 
+     build_synthetic_recovery_v4(rec_img);
+ 
+-    /* Valid recovery image -> unpacks and writes "charger\n" to /run/dijun_recovery_mode */
++    /* Valid recovery image -> unpacks and writes "charger\n" to the board marker. */
+     stage1_route_plan_t p;
+     CHECK(stage1_decide_route(NULL, 0,
+                               "androidboot.slot_suffix=_b androidboot.mode=charger",
+@@ -354,14 +355,15 @@ static void test_t5_recovery_unpack_and_fallback(const char *tmp_dir)
+     CHECK(rc == 0 && p.route == STAGE1_ROUTE_CHARGER_UI && p.fallback_from_corrupt_recovery == 0,
+           "valid recovery unpack kept CHARGER_UI (rc=%d err=%s)", rc, err);
+ 
+-    snprintf(mode_f, sizeof(mode_f), "%s/run/dijun_recovery_mode", dest_ok);
++    snprintf(mode_f, sizeof(mode_f), "%s/run/%s", dest_ok,
++             PAEONIA_STAGE1_RECOVERY_MODE_NAME);
+     char mbuf[64] = {0};
+     int mfd = open(mode_f, O_RDONLY | O_CLOEXEC);
+     CHECK(mfd >= 0, "open %s", mode_f);
+     ssize_t nr = read(mfd, mbuf, sizeof(mbuf) - 1U);
+     close(mfd);
+     CHECK(nr > 0 && strcmp(mbuf, "charger\n") == 0,
+-          "/run/dijun_recovery_mode must be 'charger\\n' (got '%s')", mbuf);
++          "recovery mode marker must be 'charger\\n' (got '%s')", mbuf);
+ 
+     /* Corrupt recovery image -> fail-safe fallback to HMOS_MAIN (never hangs PID1!) */
+     int bfd = open(bad_img, O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0644);

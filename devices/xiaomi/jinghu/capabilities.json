@@ -1,0 +1,23 @@
+{
+  "schema_version": "1.0",
+  "codename": "jinghu",
+  "model": "Xiaomi Pad 7 Ultra",
+  "soc": "xiaomi-xring-o1",
+  "engineering_stage": "stage-0",
+  "controls": {
+    "charge_bypass_80pct": true,
+    "ltpo_refresh_modes": [60, 90, 120],
+    "dual_dsi_dsc_panel": true,
+    "resolution": "3200x2136",
+    "goodix_touch": true,
+    "nanosic_keyboard_touchpad": true,
+    "hall_sensor": true,
+    "wifi_hal_mt6639": "stock-only-unverified",
+    "eight_speaker_amplifiers": "stock-dts-only-unverified",
+    "active_pen": "unsupported-private-protocol",
+    "fingerprint": "unsupported-private-ta",
+    "android_container": false,
+    "sidecar": false,
+    "dual_slot_flasher": false
+  }
+}

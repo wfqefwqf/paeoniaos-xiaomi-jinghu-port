@@ -9,9 +9,7 @@
 > - **Not Boot-Accepted as a Desktop OS**: This package does **not** claim verified PaeoniaOS / HarmonyOS desktop boot, OOBE completion, HUKS/account initialization, end-to-end touch hit accuracy, Wi-Fi/Bluetooth, audio, suspend/resume, or daily usability.
 > - **Strict Hardware & Partition Safety Boundaries**:
 >   1. **Never** modify GPT or physical partition tables, and never touch `xloader`, `bl2`, `bl31`, `uefi`, `tee`, or `pvmfw` bootchain partitions.
->   2. On stock `OS4.0.6.0`, virtual A/B logical extents overlap inside `super` (`target_slot: "b"` in `device.yaml` is a schema planning field only) — **never write directly to `system_b` or existing logical partitions**.
->   3. **Never** apply Xiaomi 15S Pro (`dijun`, phone) recovery, `misc`, slot, calibration, touch, or display parameters to `jinghu`.
->   4. **Never** erase or format `userdata` or factory calibration partitions (`persist`, `nvram`, `nvdata`, `nvcfg`, `protect_*`).
+>   2. **Never** erase or format `userdata` or factory calibration partitions (`persist`, `nvram`, `nvdata`, `nvcfg`, `protect_*`).
 
 ---
 

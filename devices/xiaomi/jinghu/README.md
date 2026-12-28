@@ -15,4 +15,4 @@ It is a measured board-port manifest and does not claim a PaeoniaOS boot.
 The source board reference is O80 DTBO entry 6. All stock firmware and module
 files stay in the device owner's local BYOF directory and are excluded from Git.
 
-On the measured OS4.0.6.0 build, both virtual A/B metadata slots refer to overlapping physical extents in super. Slot b is a planning target only. Do not write the existing logical partitions. The calibration fragment has only been checked offline.
+On Xiaomi Pad 7 Ultra (`jinghu`), the target slot is slot `a` (`target_slot: "a"`), rebuilding the required LP table strictly within the existing `super` physical partition boundary. Never write `system_b` or touch GPT. The calibration fragment has only been checked offline.

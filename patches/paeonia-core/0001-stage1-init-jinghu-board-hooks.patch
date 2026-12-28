@@ -1,5 +1,5 @@
 diff --git a/early-bringup/stage1-init/src/dijun_stage1_main.c b/early-bringup/stage1-init/src/dijun_stage1_main.c
-index 37aeda1..e84778d 100644
+index 37aeda1..c1bc3bf 100644
 --- a/early-bringup/stage1-init/src/dijun_stage1_main.c
 +++ b/early-bringup/stage1-init/src/dijun_stage1_main.c
 @@ -4,6 +4,7 @@
@@ -34,8 +34,8 @@ index 37aeda1..e84778d 100644
      /* Offline CLI self-check mode (safe on host or chroot when PID != 1) */
      if (argc >= 2 && strcmp(argv[1], "--version") == 0) {
 -        printf("dijun-stage1-init v2.1.0 (slot-b smart router, LZ4-legacy 02214c18)\n");
-+        printf("%s-stage1-init v2.1.0 (slot-b smart router, LZ4-legacy 02214c18)\n",
-+               PAEONIA_STAGE1_LABEL);
++        printf("%s-stage1-init v2.1.0 (default-slot %s smart router, LZ4-legacy 02214c18)\n",
++               PAEONIA_STAGE1_LABEL, PAEONIA_DEFAULT_SLOT_SUFFIX);
          return 0;
      }
  
@@ -46,8 +46,21 @@ index 37aeda1..e84778d 100644
          return 0;
      }
  
-@@ -576,7 +580,7 @@ int main(int argc, char **argv, char **envp) {
-         kmsg_log("WARN: missing/invalid androidboot.slot_suffix, safe fallback to _b");
+@@ -562,7 +566,7 @@ int main(int argc, char **argv, char **envp) {
+     read_proc_text("/proc/cmdline", cmdline, sizeof(cmdline));
+     read_proc_text("/proc/bootconfig", bootconfig, sizeof(bootconfig));
+ 
+-    char slot_suffix[4] = "_b";
++    char slot_suffix[4] = PAEONIA_DEFAULT_SLOT_SUFFIX;
+     int slot_fallback_warn = 0;
+     stage1_slot_t slot = stage1_resolve_slot_suffix(cmdline, bootconfig,
+                                                     slot_suffix, &slot_fallback_warn);
+@@ -573,10 +577,10 @@ int main(int argc, char **argv, char **envp) {
+         return 1;
+     }
+     if (slot_fallback_warn) {
+-        kmsg_log("WARN: missing/invalid androidboot.slot_suffix, safe fallback to _b");
++        kmsg_log("WARN: missing/invalid androidboot.slot_suffix, safe fallback to " PAEONIA_DEFAULT_SLOT_SUFFIX);
      }
  
 -    int has_hmos_probe = (access("/dijun-compat-v1/hmos-probe", X_OK) == 0);
@@ -75,6 +88,20 @@ index 37aeda1..e84778d 100644
          if (!plan.djbc_consumed && access("/dev/block/by-name/misc", R_OK) == 0) {
              if (stage1_decide_route("/dev/block/by-name/misc", volup,
                                      cmdline, bootconfig, usb_attached, &plan) != 0) {
+@@ -622,11 +635,11 @@ int main(int argc, char **argv, char **envp) {
+             plan.route = STAGE1_ROUTE_HMOS_MAIN;
+         }
+         if (rec_mount_ok) {
+-            char rec_part[32] = "recovery_b";
++            char rec_part[32] = PAEONIA_DEFAULT_RECOVERY_PART;
+             char rec_dev[128];
+             if (stage1_format_slot_partition("recovery", plan.slot_suffix,
+                                              rec_part, sizeof(rec_part)) != 0) {
+-                snprintf(rec_part, sizeof(rec_part), "recovery_b");
++                snprintf(rec_part, sizeof(rec_part), "%s", PAEONIA_DEFAULT_RECOVERY_PART);
+             }
+             snprintf(rec_dev, sizeof(rec_dev), "/dev/block/by-name/%s", rec_part);
+             char err[128] = "";
 @@ -659,7 +672,7 @@ int main(int argc, char **argv, char **envp) {
      (void)umount2("/sys", MNT_DETACH);
      (void)umount2("/proc", MNT_DETACH);
@@ -85,7 +112,7 @@ index 37aeda1..e84778d 100644
          "/bin/init"
      };
 diff --git a/early-bringup/stage1-init/src/stage1_router.c b/early-bringup/stage1-init/src/stage1_router.c
-index 5b9da47..2326a7d 100644
+index 5b9da47..3d56dc2 100644
 --- a/early-bringup/stage1-init/src/stage1_router.c
 +++ b/early-bringup/stage1-init/src/stage1_router.c
 @@ -3,6 +3,7 @@
@@ -96,6 +123,26 @@ index 5b9da47..2326a7d 100644
  #include "../common/dijun_boot_ctrl.h"
  #include "../common/lz4_tiny.h"
  
+@@ -143,8 +144,8 @@ stage1_slot_t stage1_resolve_slot_suffix(const char *cmdline, const char *bootco
+                                          char out_suffix[4], int *out_fallback_warn) {
+     if (out_fallback_warn) *out_fallback_warn = 0;
+     if (out_suffix) {
+-        out_suffix[0] = '_';
+-        out_suffix[1] = 'b';
++        out_suffix[0] = PAEONIA_DEFAULT_SLOT_SUFFIX[0];
++        out_suffix[1] = PAEONIA_DEFAULT_SLOT_SUFFIX[1];
+         out_suffix[2] = '\0';
+         out_suffix[3] = '\0';
+     }
+@@ -169,7 +170,7 @@ stage1_slot_t stage1_resolve_slot_suffix(const char *cmdline, const char *bootco
+         }
+     }
+     if (out_fallback_warn) *out_fallback_warn = 1;
+-    return STAGE1_SLOT_B;
++    return PAEONIA_DEFAULT_SLOT_ENUM;
+ }
+ 
+ int stage1_format_slot_partition(const char *base_name, const char *slot_suffix,
 @@ -221,7 +222,7 @@ static int real_finit_ko(const char *mod_root, const char *ko_name, const char *
      snprintf(cand, sizeof(cand), "%s/%s", mod_root, ko_name);
      int found = (stat(cand, &st) == 0 && S_ISREG(st.st_mode));

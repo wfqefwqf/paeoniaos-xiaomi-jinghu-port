@@ -1,7 +1,30 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 /* The O80 module takes uint project and a separate string project_name.
- * Use only known cmdline fields. A phone or another O80 revision must not
- * silently inherit the HWID of the development unit. */
+ * Validate board/project ownership (hwid.project=0x2, hwid.project_name=jinghu)
+ * so a phone or other board cannot boot jinghu modules, while allowing any
+ * valid jinghu hardware batch/revision instead of hardcoding a single unit. */
+static int jinghu_valid_hwid_token(const char *s) {
+    if (!s || !s[0]) return 0;
+    for (const unsigned char *p = (const unsigned char *)s; *p; ++p) {
+        if (!(isalnum(*p) || *p == '.' || *p == '_' || *p == '-')) return 0;
+    }
+    return 1;
+}
+
+static void jinghu_diag_kmsg(const char *hwid_val, const char *hwver) {
+    int fd = open("/dev/kmsg", O_WRONLY | O_CLOEXEC);
+    if (fd < 0) return;
+    char line[192];
+    int n = snprintf(line, sizeof(line),
+                     "<6>%s-stage1-init: INFO: unregistered jinghu HWID revision (hwid_value=%s hwversion=%s), continuing boot\n",
+                     PAEONIA_STAGE1_LABEL, hwid_val, hwver);
+    if (n > 0 && (size_t)n < sizeof(line)) {
+        ssize_t wr = write(fd, line, (size_t)n);
+        (void)wr;
+    }
+    close(fd);
+}
+
 static int jinghu_hwid_params(const char *line, char *buf, size_t cap) {
     static const char *const names[] = {
         "hwid.project=", "hwid.project_name=", "hwid.hwid_value=", "hwid.hwversion="
@@ -21,8 +44,11 @@ static int jinghu_hwid_params(const char *line, char *buf, size_t cap) {
         }
         p += len;
     }
-    if (strcmp(values[0], "0x2") || strcmp(values[1], "jinghu") ||
-        strcmp(values[2], "0x90000") || strcmp(values[3], "2.9.0")) return -1;
+    if (strcmp(values[0], "0x2") || strcmp(values[1], "jinghu")) return -1;
+    if (!jinghu_valid_hwid_token(values[2]) || !jinghu_valid_hwid_token(values[3])) return -1;
+    if (strcmp(values[2], "0x90000") != 0 || strcmp(values[3], "2.9.0") != 0) {
+        jinghu_diag_kmsg(values[2], values[3]);
+    }
     int n = snprintf(buf, cap, "project=%s project_name=%s hwid_value=%s hwversion=%s",
                      values[0], values[1], values[2], values[3]);
     return n > 0 && (size_t)n < cap ? 0 : -1;

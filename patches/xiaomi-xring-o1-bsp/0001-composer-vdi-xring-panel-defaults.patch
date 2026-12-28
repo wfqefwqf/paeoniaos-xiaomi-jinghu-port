@@ -1,5 +1,123 @@
+diff --git a/Makefile b/Makefile
+index 41f0c41..c7c5c98 100644
+--- a/Makefile
++++ b/Makefile
+@@ -1,6 +1,16 @@
+ # SPDX-License-Identifier: Apache-2.0
+ CC ?= gcc
+ BUILD_DIR ?= build
++BOARD ?=
++BOARD_CONF := $(if $(BOARD),profiles/$(BOARD)/board.conf)
++ifneq ($(BOARD),)
++ifeq ($(wildcard $(BOARD_CONF)),)
++$(error Unknown BOARD '$(BOARD)': missing $(BOARD_CONF))
++endif
++include $(BOARD_CONF)
++endif
++COMPOSER_CPPFLAGS := $(strip $(BOARD_COMPOSER_CPPFLAGS))
++export BOARD BOARD_CODENAME BOARD_COMPOSER_CPPFLAGS COMPOSER_CPPFLAGS
+ WARN_EXTRA := $(shell $(CC) -Werror -Wno-format-truncation -x c -c /dev/null -o /dev/null >/dev/null 2>&1 && printf '%s' -Wno-format-truncation)
+ 
+ BENCH_DIR := common/perf-standby/bench-suite
+@@ -13,10 +23,13 @@ BENCH_SRCS := \
+ 	$(BENCH_DIR)/src/dijun_bench_gfx.c \
+ 	$(BENCH_DIR)/src/dijun_bench_selftest.c
+ 
+-.PHONY: all check hygiene host-tests byof-tests clean
++.PHONY: all check hygiene host-tests byof-tests board-flags clean
+ 
+ all: host-tests
+ 
++board-flags:
++	@printf '%s\n' '$(COMPOSER_CPPFLAGS)'
++
+ hygiene:
+ 	python3 scripts/check_hygiene.py
+ 
+diff --git a/common/display-vdi/src/composer_vdi/dijun_aod_renderer.h b/common/display-vdi/src/composer_vdi/dijun_aod_renderer.h
+index 9b995d5..1823e65 100644
+--- a/common/display-vdi/src/composer_vdi/dijun_aod_renderer.h
++++ b/common/display-vdi/src/composer_vdi/dijun_aod_renderer.h
+@@ -22,13 +22,29 @@
+ extern "C" {
+ #endif
+ 
++#ifdef PAEONIA_BOARD_JINGHU
++/*
++ * Xiaomi Pad 7 Ultra (jinghu / O80): 3200x2136 tablet panel, no under-display
++ * ultrasonic fingerprint sensor (disable 15S Pro (720, 2502) phone constants).
++ */
++#define DIJUN_AOD_PANEL_REF_W            3200u
++#define DIJUN_AOD_PANEL_REF_H            2136u
++#define DIJUN_AOD_HAS_UD_FP              0u
++#define DIJUN_AOD_FP_REF_CX              0
++#define DIJUN_AOD_FP_REF_CY              0
++#define DIJUN_AOD_FP_REF_RADIUS          0
++#define DIJUN_AOD_FP_CORE_REF_RADIUS     0
++#define DIJUN_AOD_FP_CENTER_Y_THOUSANDTH 0u
++#else
+ #define DIJUN_AOD_PANEL_REF_W            1440u
+ #define DIJUN_AOD_PANEL_REF_H            3200u
++#define DIJUN_AOD_HAS_UD_FP              1u
+ #define DIJUN_AOD_FP_REF_CX              720
+ #define DIJUN_AOD_FP_REF_CY              2502
+ #define DIJUN_AOD_FP_REF_RADIUS          92
+ #define DIJUN_AOD_FP_CORE_REF_RADIUS     24
+ #define DIJUN_AOD_FP_CENTER_Y_THOUSANDTH 782u
++#endif
+ #define DIJUN_AOD_FP_OLED_HBM_SPOT       0u
+ #define DIJUN_AOD_FP_ANIM_MAX_FRAMES     32u
+ #define DIJUN_AOD_FP_CONF_MAX_BYTES      4096u
+diff --git a/common/display-vdi/src/composer_vdi/dijun_drm_o2s_bl_lut.h b/common/display-vdi/src/composer_vdi/dijun_drm_o2s_bl_lut.h
+index e062e07..d8a9a46 100644
+--- a/common/display-vdi/src/composer_vdi/dijun_drm_o2s_bl_lut.h
++++ b/common/display-vdi/src/composer_vdi/dijun_drm_o2s_bl_lut.h
+@@ -32,7 +32,33 @@ struct dijun_o2s_bl_pt {
+ };
+ #endif
+ 
+-#if defined(__has_include) && __has_include("dijun_drm_o2s_bl_lut_byof.h")
++#ifdef PAEONIA_BOARD_JINGHU
++/*
++ * Xiaomi Pad 7 Ultra (jinghu / O80): isolate from the 15S Pro (o2s) 3200 nit
++ * phone backlight calibration LUT and any local o2s BYOF header. Provide a
++ * neutral linear passthrough table across the generic DBV range.
++ */
++#define DIJUN_DRM_O2S_BL_LUT_BYOF_PRESENT 0
++
++#define DIJUN_O2S_BL_CAL_POINTS       0u
++#define DIJUN_O2S_BL_LUT_COUNT        4u
++#define DIJUN_O2S_BL_MIN_NIT_MNIT     2000u    /* Neutral 2.0 nit floor */
++#define DIJUN_O2S_BL_NORM_MAX_MNIT    600000u  /* Neutral tablet SDR ceiling */
++#define DIJUN_O2S_BL_HBM_MIN_MNIT     600100u  /* Neutral HBM start */
++#define DIJUN_O2S_BL_CAL_MAX_MNIT     1600000u
++#define DIJUN_O2S_BL_PEAK_MAX_MNIT    1600000u /* Neutral non-O2S peak ceiling */
++
++static inline const struct dijun_o2s_bl_pt *dijun_o2s_bl_lut_table(void)
++{
++	static const struct dijun_o2s_bl_pt k_jinghu_linear_lut[DIJUN_O2S_BL_LUT_COUNT] = {
++		{ DIJUN_O2S_BL_MIN_NIT_MNIT,     15u },
++		{ DIJUN_O2S_BL_NORM_MAX_MNIT,  5460u },
++		{ DIJUN_O2S_BL_HBM_MIN_MNIT,   5461u },
++		{ DIJUN_O2S_BL_PEAK_MAX_MNIT, 16383u },
++	};
++	return k_jinghu_linear_lut;
++}
++#elif defined(__has_include) && __has_include("dijun_drm_o2s_bl_lut_byof.h")
+ #include "dijun_drm_o2s_bl_lut_byof.h"
+ #ifndef DIJUN_DRM_O2S_BL_LUT_BYOF_PRESENT
+ #define DIJUN_DRM_O2S_BL_LUT_BYOF_PRESENT 1
+@@ -58,7 +84,7 @@ static inline const struct dijun_o2s_bl_pt *dijun_o2s_bl_lut_table(void)
+ 	};
+ 	return k_generic_lut;
+ }
+-#endif /* __has_include("dijun_drm_o2s_bl_lut_byof.h") */
++#endif /* PAEONIA_BOARD_JINGHU / __has_include("dijun_drm_o2s_bl_lut_byof.h") */
+ 
+ static inline uint32_t dijun_o2s_nit_to_dbv(uint32_t nit_mnit)
+ {
 diff --git a/common/display-vdi/src/composer_vdi/dijun_vdi_entry.cpp b/common/display-vdi/src/composer_vdi/dijun_vdi_entry.cpp
-index 37fb39b..6c7ca88 100644
+index 37fb39b..3021014 100644
 --- a/common/display-vdi/src/composer_vdi/dijun_vdi_entry.cpp
 +++ b/common/display-vdi/src/composer_vdi/dijun_vdi_entry.cpp
 @@ -46,6 +46,7 @@
@@ -21,7 +139,43 @@ index 37fb39b..6c7ca88 100644
  				int32_t picked = dijun_dpu_pick_rch_from_pool(0, 0, 0, w, h, w, h, &fv, &fg);
  				if (picked >= 0)
  					kms.last_client_rch_id = picked;
-@@ -9146,9 +9147,9 @@ int32_t PrepareDisplayLayers(uint32_t devId, bool &needFlushFb)
+@@ -5190,6 +5191,15 @@ bool ParsePerFrameHdrParameterLocked(DisplaySlot &disp, const std::string &key,
+ 			hr = 8.0f;
+ 		disp.kms.ultrahdr_headroom = hr;
+ 		if (hr >= 1.5f) {
++#ifdef PAEONIA_BOARD_JINGHU
++			/*
++			 * Xiaomi Pad 7 Ultra (jinghu / O80): isolate from O2S phone
++			 * 3200 nit peak brightness heuristic; rely on DRM/panel caps.
++			 */
++			if (disp.hdrInput.eotf == 0u)
++				disp.hdrInput.eotf = DIJUN_CTA861_EOTF_SMPTE_ST2084;
++			(void)dijun_vdi_set_hdr_metadata(&disp.kms, &disp.hdrInput);
++#else
+ 			uint32_t estNit = static_cast<uint32_t>(203.0f * hr * 2.0f + 0.5f);
+ 			if (estNit < 1200u)
+ 				estNit = 1200u;
+@@ -5200,6 +5210,7 @@ bool ParsePerFrameHdrParameterLocked(DisplaySlot &disp, const std::string &key,
+ 			if (disp.hdrInput.eotf == 0u)
+ 				disp.hdrInput.eotf = DIJUN_CTA861_EOTF_SMPTE_ST2084;
+ 			(void)dijun_vdi_set_hdr_metadata(&disp.kms, &disp.hdrInput);
++#endif
+ 		}
+ 		return true;
+ 	}
+@@ -6021,7 +6032,11 @@ int32_t GetDisplayCapability(uint32_t devId, DisplayCapability &info)
+ 	}
+ 	try {
+ 		if (devId == 0) {
++#ifdef PAEONIA_BOARD_JINGHU
++			info.name = "jinghu-xring-dsi";
++#else
+ 			info.name = "dijun-xring-dsi";
++#endif
+ 			/*
+ 			 * (#03): .115 libcomposer.z.so (HdiDeviceImpl::GetScreenCapability @ 0xbd0c)
+ 			 * copies HDI DisplayCapability.type 1:1 into GraphicDisplayCapability.type.
+@@ -9146,9 +9161,9 @@ int32_t PrepareDisplayLayers(uint32_t devId, bool &needFlushFb)
  			if (disp->kms.has_cmdlist_rch_pool) {
  				if (reserveClientSlot) {
  					const int32_t cw = disp->kms.fb_width > 0 ?

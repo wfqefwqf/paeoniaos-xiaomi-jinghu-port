@@ -8,7 +8,7 @@
 - 板级参数：[`board.conf`](board.conf)
 - 硬件矩阵：[`HARDWARE.zh-CN.md`](HARDWARE.zh-CN.md)
 - 机型清单：[`PaeoniaOS/devices/devices/xiaomi/jinghu/`](https://github.com/PaeoniaOS/devices/tree/main/devices/xiaomi/jinghu)
-- O80 DTBO 来源：`boards/xiaomi/jinghu/entry06_id09080101_rev0.dts`（由 `scripts/extract_jinghu_dts.py` 从本地 BYOF `dtbo_a.img` 动态生成，不入库）
+- O80 DTBO 来源：`xring-o1-kernel/boards/xiaomi/jinghu/entry06_id09080101_rev0.dts`
 
 在 ABI、显示、输入、网络和回退门禁通过前，该 profile 保持 Stage 0。
 

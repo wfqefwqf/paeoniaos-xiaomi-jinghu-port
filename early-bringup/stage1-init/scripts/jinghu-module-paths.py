@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-# SPDX-License-Identifier: Apache-2.0
 """Turn audited SDK paths into a build-time table. Do not copy .ko files."""
 import argparse, json, re
 from pathlib import Path

@@ -64,10 +64,10 @@ paeonia-xiaomi-jinghu/
 │       │   ├── build-jinghu-stage1.sh    # AArch64 静态第一阶段 PID 1 本地构建脚本
 │       │   └── jinghu-module-paths.py    # 从 GKI SDK 审计闭包生成模块路径表（不复制 .ko）
 │       ├── src/
-│       │   ├── stage1_board.h            # 板级编译期宏抽象（默认保持 dijun 兼容）
-│       │   └── jinghu_modules.inc        # O80 HWID 参数校验与早期 vendor_boot 模块加载器
+│       │   ├── stage1_board.h            # 板级编译期宏与默认槽位（Slot A）参数化抽象（默认保持 dijun 兼容）
+│       │   └── jinghu_modules.inc        # O80 多批次 HWID 校验与早期 vendor_boot 模块加载器
 │       └── tests/
-│           └── test_jinghu_modules.c     # O80 34 项模块闭包、HWID 注入与看门狗容错单元测试
+│           └── test_jinghu_modules.c     # O80 34 项模块闭包、多批次 HWID 与看门狗容错单元测试
 │
 ├── configs/                       # 【严格对应官方 PaeoniaOS-Devices/xiaomi-xring-o1-kernel 目录】
 │   └── 6.18/
@@ -79,7 +79,8 @@ paeonia-xiaomi-jinghu/
 │           ├── README.md
 │           └── README.zh-CN.md    # 说明 entry06_id09080101_rev0.dts 由本地脚本生成且不入库
 │
-├── patches/                       # 【对官方共用仓已有文件的最小增量补丁】
+├── patches/                       # 【对官方共用仓已有文件的最小增量补丁与 Linux 6.18.67 内核补丁】
+│   ├── 30-lts-61867/              # Linux 6.18.67 内核兼容补丁（0014 coredump / 0015 ashmem，GPL-2.0-only）
 │   ├── paeonia-core/
 │   │   └── 0001-stage1-init-jinghu-board-hooks.patch
 │   ├── xiaomi-xring-o1-bsp/
@@ -102,7 +103,7 @@ paeonia-xiaomi-jinghu/
 | [`PaeoniaOS/devices`](https://github.com/PaeoniaOS/devices) | `7d7e351` | 复制 `devices/xiaomi/jinghu/` |
 | [`PaeoniaOS/core`](https://github.com/PaeoniaOS/core) | `295240f` | 复制 `early-bringup/stage1-init/` 下新增文件，并应用 `patches/paeonia-core/0001-*.patch` |
 | [`PaeoniaOS-Devices/xiaomi-xring-o1-bsp`](https://github.com/PaeoniaOS-Devices/xiaomi-xring-o1-bsp) | `48ab5e0` | 复制 `profiles/xiaomi/jinghu/` 与 `common/display-vdi/.../xring_panel_defaults.h`，并应用 `patches/xiaomi-xring-o1-bsp/0001-*.patch` |
-| [`PaeoniaOS-Devices/xiaomi-xring-o1-kernel`](https://github.com/PaeoniaOS-Devices/xiaomi-xring-o1-kernel) | `ce4dc4f` | 复制 `configs/6.18/jinghu-o80.config` 与 `boards/xiaomi/jinghu/`，应用 `patches/xiaomi-xring-o1-kernel/0001-*.patch`，再运行 `extract_jinghu_dts.py` |
+| [`PaeoniaOS-Devices/xiaomi-xring-o1-kernel`](https://github.com/PaeoniaOS-Devices/xiaomi-xring-o1-kernel) | `ce4dc4f` | 复制 `configs/6.18/jinghu-o80.config`、`boards/xiaomi/jinghu/` 与 `patches/30-lts-61867/`，应用 `patches/xiaomi-xring-o1-kernel/0001-*.patch`，再运行 `extract_jinghu_dts.py` |
 
 ---
 
@@ -171,5 +172,5 @@ python3 scripts/check_hygiene.py
 
 - **分目录双许可证声明**：
   - 除内核相关目录外，本仓库中的设备清单、BSP 板级配置、第一阶段启动扩展源码与校验脚本均按 **[Apache License, Version 2.0](LICENSE)** 授权发布；
-  - 内核配置片段 [`configs/6.18/jinghu-o80.config`](configs/6.18/jinghu-o80.config) 与内核构建补丁 [`patches/xiaomi-xring-o1-kernel/`](patches/xiaomi-xring-o1-kernel/) 遵循上游内核仓库许可证，按 **[GNU General Public License v2.0 only (`GPL-2.0-only`)](LICENSE-GPL-2.0)** 授权发布。
+  - 内核配置片段 [`configs/6.18/jinghu-o80.config`](configs/6.18/jinghu-o80.config)、Linux 6.18.67 补丁 [`patches/30-lts-61867/`](patches/30-lts-61867/) 与内核构建补丁 [`patches/xiaomi-xring-o1-kernel/`](patches/xiaomi-xring-o1-kernel/) 遵循上游内核仓库许可证，按 **[GNU General Public License v2.0 only (`GPL-2.0-only`)](LICENSE-GPL-2.0)** 授权发布。
 - **非官方与无隶属声明**：本项目为独立社区开源硬件适配研究归档，**与小米（Xiaomi）、华为（Huawei）、OpenHarmony、HarmonyOS 或 PaeoniaOS 官方团队不存在商业隶属、授权或背书关系**。文中出现的芯片与终端品牌型号仅用于指明硬件兼容性目标。

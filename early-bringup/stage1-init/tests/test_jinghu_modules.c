@@ -10,6 +10,7 @@ struct mock {
     const char *root;
     int count;
     int fail;
+    const char *expected_hwid_args;
 };
 
 static int record(const char *rel, const char *args, void *data) {
@@ -21,7 +22,7 @@ static int record(const char *rel, const char *args, void *data) {
     assert(name && strcmp(name,"/kmod_protect.ko") && strcmp(name,"/xring-xhci-hcd.ko"));
     m->count++;
     if (!strcmp(name,"/hwid.ko"))
-        assert(!strcmp(args,"project=0x2 project_name=jinghu hwid_value=0x90000 hwversion=2.9.0"));
+        assert(!strcmp(args, m->expected_hwid_args));
     else assert(!args[0]);
     if (!strcmp(name,"/dw_wdt.ko")) return -EEXIST;
     return m->fail && m->count==2 ? -ENOENT : 0;
@@ -32,12 +33,19 @@ int main(int argc,char **argv) {
     char cmd[8192];
     assert(fp && fgets(cmd,sizeof(cmd),fp));
     fclose(fp);
-    struct mock m={argv[1],0,0};
+    struct mock m={argv[1],0,0,"project=0x2 project_name=jinghu hwid_value=0x90000 hwversion=2.9.0"};
     stage1_mod_stats_t st;
     assert(!stage1_load_jinghu_modules("/lib/modules",cmd,record,&m,&st));
     assert(st.loaded==34 && st.attempted==34 && m.count==34 && st.dw_wdt_loaded && st.hwid_param_injected);
     m.count=0;
+    m.expected_hwid_args="project=0x2 project_name=jinghu hwid_value=0xa0001 hwversion=3.0.1";
+    assert(!stage1_load_jinghu_modules("/lib/modules",
+        "hwid.project=0x2 hwid.project_name=jinghu hwid.hwid_value=0xa0001 hwid.hwversion=3.0.1",
+        record,&m,&st));
+    assert(st.loaded==34 && st.attempted==34 && m.count==34 && st.dw_wdt_loaded && st.hwid_param_injected);
+    m.count=0;
     m.fail=1;
+    m.expected_hwid_args="project=0x2 project_name=jinghu hwid_value=0x90000 hwversion=2.9.0";
     assert(stage1_load_jinghu_modules("/lib/modules",cmd,record,&m,&st)<0);
     assert(st.loaded==33 && st.dw_wdt_loaded && m.count==34);
     m.count=0;
@@ -47,6 +55,6 @@ int main(int argc,char **argv) {
     memcpy(name,"project_name=dijun ",19);
     assert(stage1_load_jinghu_modules("/lib/modules",cmd,record,&m,&st)<0);
     assert(!m.count && !st.attempted);
-    puts("PASS O80 34 paths, HWID, WDT EEXIST, failed load, wrong model");
+    puts("PASS O80 34 paths, HWID (known + new batch), WDT EEXIST, failed load, wrong model");
     return 0;
 }

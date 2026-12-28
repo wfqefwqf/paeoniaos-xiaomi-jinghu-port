@@ -30,3 +30,38 @@ index e7e162c..061a8ae 100644
  $(B)/overlays/%.dtbo: $(ROOT)/overlays/%.dts
  	@mkdir -p $(@D)
  	$(CPP) $(OVL_CPPFLAGS) $< -o $@.pp
+diff --git a/configs/6.18/baselines/6.18-lts-hmos.patches b/configs/6.18/baselines/6.18-lts-hmos.patches
+index 94242e3..1d19a28 100644
+--- a/configs/6.18/baselines/6.18-lts-hmos.patches
++++ b/configs/6.18/baselines/6.18-lts-hmos.patches
+@@ -24,3 +24,5 @@ patches/30-lts-61867/0010-exec-pre-expand-64bit-stack-with-fallback-61867-rebase
+ patches/30-lts-61867/0011-dijun-xpm-sealed-verity-window-61867-rebase.patch
+ patches/30-lts-61867/0012-ipc-export-init-and-put-ipc-ns-for-rust-binder-kmi6.patch
+ patches/30-lts-61867/0013-kbuild-gen-btf-skip-empty-rust-excluded-module-btf-61867.patch
++patches/30-lts-61867/0014-coredump-skip-coredump-wait-when-rlimit-core-zero-file-61867.patch
++patches/30-lts-61867/0015-staging-android-ashmem-allow-set-name-after-mmap-61867.patch
+diff --git a/configs/6.18/fragments/hmos-opt4-v331.config b/configs/6.18/fragments/hmos-opt4-v331.config
+index ab066cd..8e449ac 100644
+--- a/configs/6.18/fragments/hmos-opt4-v331.config
++++ b/configs/6.18/fragments/hmos-opt4-v331.config
+@@ -5,6 +5,7 @@
+ # --- HarmonyOS IPC read-only typed CFI table & namespace/ashmem contracts ---
+ CONFIG_DIJUN_HMOS_IPC_API=y
+ CONFIG_ASHMEM=y
++CONFIG_DIJUN_HMOS_ASHMEM_POST_MMAP_SET_NAME=y
+ CONFIG_PID_NS=y
+ CONFIG_USER_NS=y
+ CONFIG_TMPFS_POSIX_ACL=y
+diff --git a/kmod/dijun_hmos_sec_dlp.c b/kmod/dijun_hmos_sec_dlp.c
+index 736728d..1547222 100644
+--- a/kmod/dijun_hmos_sec_dlp.c
++++ b/kmod/dijun_hmos_sec_dlp.c
+@@ -1045,7 +1045,7 @@ static struct miscdevice g_dec_misc = {
+ 	.minor = MISC_DYNAMIC_MINOR,
+ 	.name  = "dec",
+ 	.fops  = &g_dec_fops,
+-	.mode  = 0660,
++	.mode  = 0666,
+ };
+ 
+ /* -------------------------------------------------------------------------

@@ -25,6 +25,9 @@ fi
     -DPAEONIA_STAGE1_COMPAT_DIR=\"/jinghu-compat-v1\" \
     -DPAEONIA_JINGHU_MODULES=1 -I"$MODULES_DIR" \
     -DPAEONIA_STAGE1_RECOVERY_MODE_NAME=\"jinghu_recovery_mode\" \
+    -DPAEONIA_DEFAULT_SLOT_SUFFIX=\"_a\" \
+    -DPAEONIA_DEFAULT_SLOT_ENUM=STAGE1_SLOT_A \
+    -DPAEONIA_DEFAULT_RECOVERY_PART=\"recovery_a\" \
     -I"$ROOT/src" -I"$ROOT/common" \
     "$ROOT/src/dijun_stage1_main.c" \
     "$ROOT/src/stage1_router.c" \

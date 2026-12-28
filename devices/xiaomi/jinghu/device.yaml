@@ -28,8 +28,9 @@ engineering_stage: "stage-0"
 bootloader:
   official_unlock_required: true
   ab_slots: true
-  # Planning only. Virtual A/B extents overlap on this build. No direct LP writes.
-  target_slot: "b"
+  # Xiaomi Pad 7 Ultra uses slot A within the existing super physical boundary.
+  # Never write system_b or touch GPT.
+  target_slot: "a"
 
 kernel:
   version: "6.18.21-android17-5-g284297031c53-abogki553682993-4k"

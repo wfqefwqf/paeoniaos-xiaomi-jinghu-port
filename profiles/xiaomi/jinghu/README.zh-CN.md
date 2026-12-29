@@ -7,6 +7,8 @@
 
 - 板级参数：[`board.conf`](board.conf)
 - 硬件矩阵：[`HARDWARE.zh-CN.md`](HARDWARE.zh-CN.md)
+- 离线 OOBE 裁剪清单：[`oobe/oobe_page.json`](oobe/oobe_page.json)
+- 平板 SceneBoard 可选 SA 放行清单：[`sceneboard/sceneboard_optional_sa.list`](sceneboard/sceneboard_optional_sa.list)
 - 机型清单：[`PaeoniaOS/devices/devices/xiaomi/jinghu/`](https://github.com/PaeoniaOS/devices/tree/main/devices/xiaomi/jinghu)
 - O80 DTBO 来源：`xring-o1-kernel/boards/xiaomi/jinghu/entry06_id09080101_rev0.dts`
 

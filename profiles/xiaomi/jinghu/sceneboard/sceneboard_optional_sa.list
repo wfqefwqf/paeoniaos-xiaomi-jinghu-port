@@ -1,0 +1,10 @@
+# Xiaomi Pad 7 Ultra (jinghu / O80) SceneBoard Optional SA Allowlist
+# Deployed: /vendor/etc/jinghu/sceneboard_optional_sa.list
+# Override: /data/vendor/jinghu/sceneboard_optional_sa.list
+# Tablet-only optional SAs absent on standalone jinghu (no phone/SIM entries).
+3701
+1157
+4008
+4700
+5100
+6105

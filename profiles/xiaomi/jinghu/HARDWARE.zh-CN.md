@@ -8,9 +8,9 @@ PaeoniaOS 尚未在 `jinghu` 上完成构建或启动验证。
 | 子系统 | 原厂板级证据 | PaeoniaOS 状态 |
 | --- | --- | --- |
 | 芯片 / 内存 | XRING O1，12 GiB，十核 | 复用 O1 公共层，Stage 0 |
-| 屏幕 | 双 DSI DSC OLED，每路 1600x2136，合计 3200x2136，60/90/120 Hz | 源码参考 |
-| GPU | Immortalis-G925 MC16，原厂 `mali_kbase.ko` | 源码参考，计划 PanVK 回退 |
-| 触控 | `xiaomi-touch-jinghu`、Goodix，21360x32000 坐标 | 源码参考 |
+| 屏幕 | 双 DSI DSC OLED，每路 1600x2136，合计 3200x2136，60/90/120 Hz | 已实机验证（`a03c221cf048`，120 Hz 亮屏合成） |
+| GPU | Immortalis-G925 MC16，原厂 `mali_kbase.ko` | Mali Hybris + Vulkan 已实机验证（`permissive-diagnostic`）；计划 PanVK 回退 |
+| 触控 | `xiaomi-touch-jinghu`、Goodix GT7997F，`51x76` THP / `3200x2136` 横屏 | 已实机验证（`a03c221cf048`，120 Hz THP + 息屏唤醒自动重校准） |
 | 键盘 | Nanosic 磁吸键盘和触摸板 | 源码参考 |
 | 音频 | 8 个 CS35L43/CS35L45 功放节点 | 源码参考 |
 | 无线 | MT6639 Wi-Fi/蓝牙 | 需要原厂固件和 ABI |

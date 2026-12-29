@@ -3,13 +3,13 @@
 # PaeoniaOS Board Port Consolidation for Xiaomi Pad 7 Ultra (`jinghu` / `O80`)
 
 > [!WARNING]
-> **WORK IN PROGRESS (STAGE 0 UNFINISHED PORT) — NOT FOR DAILY USE OR FLASHING!**
+> **WORK IN PROGRESS (EARLY BRING-UP ARCHIVE) — NOT FOR DAILY USE!**
 >
-> - **Unfinished Stage 0 Snapshot**: This repository archives the clean declarative device manifest, XRING O1 tablet BSP profile, Linux 6.18 config fragment, local BYOF DTBO extraction script, and minimal upstream patches for **Xiaomi Pad 7 Ultra** (codename `jinghu`, project `O80`, model `25032RP42C`, SoC `Xiaomi XRING O1`).
-> - **Not Boot-Accepted as a Desktop OS**: This package does **not** claim verified PaeoniaOS / HarmonyOS desktop boot, OOBE completion, HUKS/account initialization, end-to-end touch hit accuracy, Wi-Fi/Bluetooth, audio, suspend/resume, or daily usability.
+> - **Experimental Bring-up Milestone (`a03c221cf048`, Slot A, `permissive-diagnostic`, RAM `/data`)**: Real-hardware diagnostic bring-up on **Xiaomi Pad 7 Ultra** (codename `jinghu`, project `O80`, model `25032RP42C`, SoC `Xiaomi XRING O1`) has verified `3200x2136` dual-DSI `120 Hz` display scanout, Goodix GT7997F `120 Hz` THP multi-touch (including screen off/on auto re-calibration), HUKS SA 3510 / WMS / SceneBoard readiness, and offline OOBE completion into the SceneBoard desktop on a temporary RAM-backed `/data` volume.
+> - **Not Daily-Usable / Not Stage-Complete**: `hdcd` (Stage 1 sign-off), persistent `/data`, Enforcing SELinux, Wi-Fi/Bluetooth (MT6639), 8-speaker audio, camera, active pen, fingerprint, and deep sleep are **not** yet verified.
 > - **Strict Hardware & Partition Safety Boundaries**:
 >   1. **Never** modify GPT or physical partition tables, and never touch `xloader`, `bl2`, `bl31`, `uefi`, `tee`, or `pvmfw` bootchain partitions.
->   2. **Never** erase or format `userdata` or factory calibration partitions (`persist`, `nvram`, `nvdata`, `nvcfg`, `protect_*`).
+>   2. **Never** write `system_b`, and **never** erase or format `userdata` or factory calibration partitions (`persist`, `nvram`, `nvdata`, `nvcfg`, `protect_*`).
 
 ---
 
@@ -28,9 +28,10 @@ This repository consolidates the `jinghu`-specific open-source porting artifacts
 | Consolidated Path | Target Official Repository | Base Commit | Description |
 | :--- | :--- | :--- | :--- |
 | [`devices/xiaomi/jinghu/`](devices/xiaomi/jinghu/) | [`PaeoniaOS/devices`](https://github.com/PaeoniaOS/devices) | `7d7e351` | Standard 5-file device manifest entry validated against `device.schema.json` (Draft 2020-12, v1.0) |
-| [`profiles/xiaomi/jinghu/`](profiles/xiaomi/jinghu/) | [`PaeoniaOS-Devices/xiaomi-xring-o1-bsp`](https://github.com/PaeoniaOS-Devices/xiaomi-xring-o1-bsp) | `48ab5e0` | O80 tablet `board.conf` (`3200x2136` dual-DSI OLED, 8 speakers, Goodix `21360x32000` touch), `HARDWARE*.md`, and offline read-only calibration fstab fragment |
+| [`profiles/xiaomi/jinghu/`](profiles/xiaomi/jinghu/) | [`PaeoniaOS-Devices/xiaomi-xring-o1-bsp`](https://github.com/PaeoniaOS-Devices/xiaomi-xring-o1-bsp) | `48ab5e0` | O80 tablet `board.conf` (`3200x2136` dual-DSI OLED, 8 speakers, Goodix `21360x32000` touch), `HARDWARE*.md`, read-only calibration fstab, offline OOBE page pruning (`oobe/oobe_page.json`), and tablet SceneBoard optional SA allowlist (`sceneboard/sceneboard_optional_sa.list`) |
 | [`common/display-vdi/.../xring_panel_defaults.h`](common/display-vdi/src/composer_vdi/xring_panel_defaults.h) + [`patches/xiaomi-xring-o1-bsp/`](patches/xiaomi-xring-o1-bsp/) | [`PaeoniaOS-Devices/xiaomi-xring-o1-bsp`](https://github.com/PaeoniaOS-Devices/xiaomi-xring-o1-bsp) | `48ab5e0` | `BOARD=xiaomi/jinghu` Makefile hook, `PAEONIA_BOARD_JINGHU` `3200x2136` panel defaults, and phone AOD/fingerprint/O2S backlight LUT constant isolation |
 | [`early-bringup/stage1-init/`](early-bringup/stage1-init/) + [`patches/paeonia-core/`](patches/paeonia-core/) | [`PaeoniaOS/core`](https://github.com/PaeoniaOS/core) | `295240f` | Board & default Slot-A macro header (`stage1_board.h`), multi-revision O80 HWID & early `vendor_boot` module loader (`jinghu_modules.inc`), path generator, build script, and unit test |
+| [`early-bringup/touch-thp/`](early-bringup/touch-thp/) | Board Bring-up (Apache-2.0 / MIT) | — | Standalone Goodix GT7997F THP `51x76 -> 3200x2136` decoder, `120 Hz` + blank/unblank auto-recalibration worker (`jinghu_thp.inc`), and ASan/UBSan host unit tests |
 | [`configs/6.18/jinghu-o80.config`](configs/6.18/jinghu-o80.config) + [`boards/xiaomi/jinghu/`](boards/xiaomi/jinghu/) + [`patches/30-lts-61867/`](patches/30-lts-61867/) + [`patches/xiaomi-xring-o1-kernel/`](patches/xiaomi-xring-o1-kernel/) | [`PaeoniaOS-Devices/xiaomi-xring-o1-kernel`](https://github.com/PaeoniaOS-Devices/xiaomi-xring-o1-kernel) | `ce4dc4f` | Linux 6.18 O80 config fragment (`GPL-2.0-only`), local DTBO input docs, 6.18.67 `0014`/`0015` coredump/ashmem patches, `jinghu-dtbo` Makefile target, and `/dev/dec` `0666` mode patch |
 | [`scripts/`](scripts/) | Local Tooling | — | `extract_jinghu_dts.py` (BYOF DTBO entry 6 extractor/decompiler), `validate_registry.py`, and `check_hygiene.py` |
 
@@ -95,7 +96,8 @@ python3 scripts/check_hygiene.py
 
 ## 5. License & Non-Affiliation
 
-- **Dual-License Notice by Directory**:
-  - Declarative device manifests, BSP profiles, first-stage bring-up hooks, and validation/extraction scripts are licensed under the **[Apache License, Version 2.0](LICENSE)**.
+- **Multi-License Notice by Directory**:
+  - Declarative device manifests, BSP profiles, first-stage bring-up hooks, THP worker/tests (`early-bringup/touch-thp/src/jinghu_thp.inc`, `tests/test_jinghu_thp.c`), and validation/extraction scripts are licensed under the **[Apache License, Version 2.0](LICENSE)**.
+  - The Goodix THP decoder header [`early-bringup/touch-thp/src/jinghu_thp_decode.h`](early-bringup/touch-thp/src/jinghu_thp_decode.h) is adapted from `ayyy7128/jinghu-linux` under the **MIT License** (full license notice retained in-file).
   - The Linux kernel config fragment [`configs/6.18/jinghu-o80.config`](configs/6.18/jinghu-o80.config), Linux 6.18.67 patches [`patches/30-lts-61867/`](patches/30-lts-61867/), and kernel upstream patch [`patches/xiaomi-xring-o1-kernel/`](patches/xiaomi-xring-o1-kernel/) are licensed under the **[GNU General Public License v2.0 only (`GPL-2.0-only`)](LICENSE-GPL-2.0)**.
 - **Non-Affiliation**: This is an independent community hardware adaptation archive and is **not affiliated with, endorsed by, or sponsored by Xiaomi, Huawei, OpenHarmony, HarmonyOS, or the official PaeoniaOS team**. Product and silicon names are used strictly for hardware compatibility identification.

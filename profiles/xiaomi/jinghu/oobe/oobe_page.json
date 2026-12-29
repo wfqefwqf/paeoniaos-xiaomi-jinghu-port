@@ -1,0 +1,90 @@
+[
+  {
+    "key": "quick_setup",
+    "action": "delete"
+  },
+  {
+    "key": "ring",
+    "action": "delete"
+  },
+  {
+    "key": "verify_pass_word",
+    "action": "delete"
+  },
+  {
+    "key": "edm",
+    "action": "delete"
+  },
+  {
+    "key": "wlan",
+    "action": "delete"
+  },
+  {
+    "key": "sim",
+    "action": "delete"
+  },
+  {
+    "key": "activation_lock",
+    "action": "delete"
+  },
+  {
+    "key": "activation_lock_fail",
+    "action": "delete"
+  },
+  {
+    "key": "edm_provisioning",
+    "action": "delete"
+  },
+  {
+    "key": "force_upgrade",
+    "action": "delete"
+  },
+  {
+    "key": "device_protection_statement",
+    "action": "delete"
+  },
+  {
+    "key": "parent_protection",
+    "action": "delete"
+  },
+  {
+    "key": "recover_key",
+    "action": "delete"
+  },
+  {
+    "key": "account_login",
+    "action": "delete"
+  },
+  {
+    "key": "clouddrive",
+    "action": "delete"
+  },
+  {
+    "key": "recovery_key_cloud",
+    "action": "delete"
+  },
+  {
+    "key": "wallet",
+    "action": "delete"
+  },
+  {
+    "key": "v_assistant",
+    "action": "delete"
+  },
+  {
+    "key": "vassistant_notify",
+    "action": "delete"
+  },
+  {
+    "key": "ai_quick_bar",
+    "action": "delete"
+  },
+  {
+    "key": "data_import_ability",
+    "action": "delete"
+  },
+  {
+    "key": "luoshu",
+    "action": "delete"
+  }
+]

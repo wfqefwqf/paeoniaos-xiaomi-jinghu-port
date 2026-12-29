@@ -3,13 +3,13 @@
 # PaeoniaOS 小米平板 7 Ultra（`jinghu` / `O80`）板级移植整合仓库
 
 > [!WARNING]
-> **【醒目提示：本项目当前为 Stage 0 半成品（WIP），不可作为日常系统或刷机包使用！】**
+> **【醒目提示：本项目当前为早期移植归档（WIP），不可作为日常系统使用！】**
 >
-> - **半成品状态**：本仓库仅归档小米平板 7 Ultra（代号 `jinghu`，项目代号 `O80`，型号 `25032RP42C`，玄戒 `XRING O1`）在 **Stage 0（早期启动与板级建档）** 阶段的声明式设备清单、板级配置、Linux 6.18 配置片段、本地 DTBO 反编译脚本及对上游核心仓的最小增量补丁。
-> - **未完成桌面与功能验收**：本仓库**并没有实现** PaeoniaOS / HarmonyOS 在该机型上完成完整桌面、OOBE、账户/HUKS、触控跨层命中、无线网络、音频、休眠唤醒或日常可用性验收。源码编译通过或低层帧提交均不等同于真机验收通过。
+> - **真机实验里程碑（`a03c221cf048`，Slot A，`permissive-diagnostic`，内存盘 `/data`）**：已在小米平板 7 Ultra（代号 `jinghu`，项目代号 `O80`，型号 `25032RP42C`，玄戒 `XRING O1`）真机上跑通 `3200x2136` 双 DSI `120 Hz` 亮屏显示、Goodix GT7997F `120 Hz` THP 多点触控（含息屏唤醒自动重校准）、HUKS SA 3510 / WMS / SceneBoard 就绪，以及在临时内存盘 `/data` 上通过离线 OOBE 进入 SceneBoard 桌面。
+> - **尚未达到日常可用或阶段闭环**：`hdcd`（Stage 1 正式验收）、持久化 `/data`、SELinux Enforcing、MT6639 Wi-Fi/蓝牙、8 扬声器音频、相机、主动笔、指纹与深睡均**尚未**验收。
 > - **严禁盲目刷机与越界写入**：
 >   1. 严禁修改 GPT 或任何物理分区表，严禁触及 `xloader` / `bl2` / `bl31` / `uefi` / `tee` / `pvmfw` 等底层启动链分区；
->   2. 严禁擦除或格式化 `userdata` 及 `persist` / `nvram` / `nvdata` / `nvcfg` / `protect_*` 等校准分区。
+>   2. 严禁写入 `system_b`，严禁擦除或格式化 `userdata` 及 `persist` / `nvram` / `nvdata` / `nvcfg` / `protect_*` 等校准分区。
 
 ---
 
@@ -51,23 +51,34 @@ paeonia-xiaomi-jinghu/
 │           ├── HARDWARE.zh-CN.md  # 中文板级硬件矩阵
 │           ├── README.md
 │           ├── README.zh-CN.md
-│           └── fs/
-│               └── fstab.calibration.ro  # 校准分区只读挂载离线审计片段（禁止自动修复/格式化）
+│           ├── fs/
+│           │   └── fstab.calibration.ro          # 校准分区只读挂载离线审计片段（禁止自动修复/格式化）
+│           ├── oobe/
+│           │   └── oobe_page.json                # 离线 OOBE 页面裁剪清单（跳过联网/云端/缺失 HAL 页）
+│           └── sceneboard/
+│               └── sceneboard_optional_sa.list   # 7U 平板专属 SceneBoard 可选 SA 放行清单
 │
 ├── common/                        # 【严格对应官方 PaeoniaOS-Devices/xiaomi-xring-o1-bsp 新增头文件目录】
 │   └── display-vdi/src/composer_vdi/
 │       └── xring_panel_defaults.h # 通过 PAEONIA_BOARD_JINGHU 宏切换 3200x2136 内屏默认分辨率
 │
-├── early-bringup/                 # 【严格对应官方 PaeoniaOS/core 新增板级文件目录】
-│   └── stage1-init/
-│       ├── scripts/
-│       │   ├── build-jinghu-stage1.sh    # AArch64 静态第一阶段 PID 1 本地构建脚本
-│       │   └── jinghu-module-paths.py    # 从 GKI SDK 审计闭包生成模块路径表（不复制 .ko）
+├── early-bringup/                 # 【严格对应官方 PaeoniaOS/core 与板级早期启动源码目录】
+│   ├── stage1-init/
+│   │   ├── scripts/
+│   │   │   ├── build-jinghu-stage1.sh    # AArch64 静态第一阶段 PID 1 本地构建脚本
+│   │   │   └── jinghu-module-paths.py    # 从 GKI SDK 审计闭包生成模块路径表（不复制 .ko）
+│   │   ├── src/
+│   │   │   ├── stage1_board.h            # 板级编译期宏与默认槽位（Slot A）参数化抽象（默认保持 dijun 兼容）
+│   │   │   └── jinghu_modules.inc        # O80 多批次 HWID 校验与早期 vendor_boot 模块加载器
+│   │   └── tests/
+│   │       └── test_jinghu_modules.c     # O80 34 项模块闭包、多批次 HWID 与看门狗容错单元测试
+│   └── touch-thp/                        # Goodix GT7997F THP 多点触控解码器、守护与单测（Apache-2.0 / MIT）
+│       ├── README.md
 │       ├── src/
-│       │   ├── stage1_board.h            # 板级编译期宏与默认槽位（Slot A）参数化抽象（默认保持 dijun 兼容）
-│       │   └── jinghu_modules.inc        # O80 多批次 HWID 校验与早期 vendor_boot 模块加载器
+│       │   ├── jinghu_thp_decode.h       # 51x76 -> 3200x2136 横屏解码与 10 指跟踪（MIT）
+│       │   └── jinghu_thp.inc            # 120Hz + 息屏唤醒自动重校准 + 漂移恢复 THP 守护（无坐标日志）
 │       └── tests/
-│           └── test_jinghu_modules.c     # O80 34 项模块闭包、多批次 HWID 与看门狗容错单元测试
+│           └── test_jinghu_thp.c         # 宿主机 ASan/UBSan 单元测试
 │
 ├── configs/                       # 【严格对应官方 PaeoniaOS-Devices/xiaomi-xring-o1-kernel 目录】
 │   └── 6.18/
@@ -170,7 +181,8 @@ python3 scripts/check_hygiene.py
 
 ## 5. 开源许可证与非官方声明
 
-- **分目录双许可证声明**：
-  - 除内核相关目录外，本仓库中的设备清单、BSP 板级配置、第一阶段启动扩展源码与校验脚本均按 **[Apache License, Version 2.0](LICENSE)** 授权发布；
+- **分目录多许可证声明**：
+  - 除内核与 THP 解码头文件外，本仓库中的设备清单、BSP 板级配置、第一阶段启动扩展源码、THP 守护与单测（`early-bringup/touch-thp/src/jinghu_thp.inc`、`tests/test_jinghu_thp.c`）及校验脚本均按 **[Apache License, Version 2.0](LICENSE)** 授权发布；
+  - Goodix THP 矩阵解码头文件 [`early-bringup/touch-thp/src/jinghu_thp_decode.h`](early-bringup/touch-thp/src/jinghu_thp_decode.h) 改编自 `ayyy7128/jinghu-linux`，按 **MIT License** 授权发布（文件内完整保留原许可证声明）；
   - 内核配置片段 [`configs/6.18/jinghu-o80.config`](configs/6.18/jinghu-o80.config)、Linux 6.18.67 补丁 [`patches/30-lts-61867/`](patches/30-lts-61867/) 与内核构建补丁 [`patches/xiaomi-xring-o1-kernel/`](patches/xiaomi-xring-o1-kernel/) 遵循上游内核仓库许可证，按 **[GNU General Public License v2.0 only (`GPL-2.0-only`)](LICENSE-GPL-2.0)** 授权发布。
 - **非官方与无隶属声明**：本项目为独立社区开源硬件适配研究归档，**与小米（Xiaomi）、华为（Huawei）、OpenHarmony、HarmonyOS 或 PaeoniaOS 官方团队不存在商业隶属、授权或背书关系**。文中出现的芯片与终端品牌型号仅用于指明硬件兼容性目标。

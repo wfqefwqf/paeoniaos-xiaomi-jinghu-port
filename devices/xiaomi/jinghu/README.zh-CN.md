@@ -1,9 +1,8 @@
 [English](README.md) | **简体中文**
 
-# 小米平板 7 Ultra（`jinghu`）— Stage 0 板级移植
+# 小米平板 7 Ultra（`jinghu`）— 板级移植清单
 
-本清单描述已经实机确认的 `jinghu` / `25032RP42C` 平板板级资料，不能表示
-PaeoniaOS 已经在该设备启动。
+本清单描述已经实机确认的 `jinghu` / `25032RP42C` 平板板级资料。在 Wi-Fi、音频、SELinux Enforcing 等完整 Stage 1–4 门禁全部通过前，注册表阶段保持 `stage-0`；当前 Slot A 实验性诊断启动（`8fc02886bd19`，`permissive-diagnostic`）已验证拔线独立开机、`3200x2136@120Hz` SceneBoard 桌面、`120 Hz` THP 触控、`hdcd` USB 调试与 `super` 内持久化 `o80_data_a`。
 
 - 芯片：小米玄戒 XRING O1
 - 屏幕：双 DSI DSC OLED，3200x2136，120/90/60 Hz

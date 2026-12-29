@@ -1,9 +1,9 @@
 **English** | [简体中文](README.zh-CN.md)
 
-# Xiaomi Pad 7 Ultra (`jinghu`) — Stage 0 board port
+# Xiaomi Pad 7 Ultra (`jinghu`) — Board Port Manifest
 
 This manifest describes the tablet board identified as `jinghu` / `25032RP42C`.
-It is a measured board-port manifest and does not claim a PaeoniaOS boot.
+The registry stage remains `stage-0` until full Stage 1–4 sign-off (including Wi-Fi, audio, and SELinux Enforcing); experimental Slot-A diagnostic bring-up (`8fc02886bd19`, `permissive-diagnostic`) has reached standalone unplugged boot, `3200x2136@120Hz` SceneBoard desktop, `120 Hz` THP touch, `hdcd` USB debugging, and persistent `o80_data_a` inside `super`.
 
 - SoC: Xiaomi XRING O1
 - Display: dual-DSI DSC OLED, 3200x2136, 120/90/60 Hz

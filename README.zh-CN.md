@@ -5,8 +5,8 @@
 > [!WARNING]
 > **【醒目提示：本项目当前为早期移植归档（WIP），不可作为日常系统使用！】**
 >
-> - **真机实验里程碑（`a03c221cf048`，Slot A，`permissive-diagnostic`，内存盘 `/data`）**：已在小米平板 7 Ultra（代号 `jinghu`，项目代号 `O80`，型号 `25032RP42C`，玄戒 `XRING O1`）真机上跑通 `3200x2136` 双 DSI `120 Hz` 亮屏显示、Goodix GT7997F `120 Hz` THP 多点触控（含息屏唤醒自动重校准）、HUKS SA 3510 / WMS / SceneBoard 就绪，以及在临时内存盘 `/data` 上通过离线 OOBE 进入 SceneBoard 桌面。
-> - **尚未达到日常可用或阶段闭环**：`hdcd`（Stage 1 正式验收）、持久化 `/data`、SELinux Enforcing、MT6639 Wi-Fi/蓝牙、8 扬声器音频、相机、主动笔、指纹与深睡均**尚未**验收。
+> - **真机实验里程碑（`8fc02886bd19`，Slot A，`permissive-diagnostic`，持久化 `o80_data_a`）**：已在小米平板 7 Ultra（代号 `jinghu`，项目代号 `O80`，型号 `25032RP42C`，玄戒 `XRING O1`）真机上跑通拔线独立开机（3 秒可选 ACM 握手窗）、`3200x2136` 双 DSI `120 Hz` 亮屏显示、Goodix GT7997F `120 Hz` THP 多点触控（含息屏唤醒自动重校准）、HUKS SA 3510 / WMS / SceneBoard 就绪、离线 OOBE 进入桌面、**`hdcd` USB 调试通道**（独立 `g1` `12d1:5000` + `WINUSB`/`os_desc` + `ffs.hdc` 安全切换，实机可用 `hdc shell` / `hilog`）以及 **`super` 内 `4,512 MiB` 持久化 `/data`**（`o80_data_a`，`ext4+verity+journal`，跨冷启保留 OOBE 状态、文件与用户设置，全程不碰物理 `userdata`）。
+> - **尚未达到日常可用或阶段闭环**：SELinux Enforcing、MT6639 Wi-Fi/蓝牙、8 扬声器音频、相机、主动笔、指纹与深睡均**尚未**验收。
 > - **严禁盲目刷机与越界写入**：
 >   1. 严禁修改 GPT 或任何物理分区表，严禁触及 `xloader` / `bl2` / `bl31` / `uefi` / `tee` / `pvmfw` 等底层启动链分区；
 >   2. 严禁写入 `system_b`，严禁擦除或格式化 `userdata` 及 `persist` / `nvram` / `nvdata` / `nvcfg` / `protect_*` 等校准分区。
@@ -66,7 +66,8 @@ paeonia-xiaomi-jinghu/
 │   ├── stage1-init/
 │   │   ├── scripts/
 │   │   │   ├── build-jinghu-stage1.sh    # AArch64 静态第一阶段 PID 1 本地构建脚本
-│   │   │   └── jinghu-module-paths.py    # 从 GKI SDK 审计闭包生成模块路径表（不复制 .ko）
+│   │   │   ├── jinghu-module-paths.py    # 从 GKI SDK 审计闭包生成模块路径表（不复制 .ko）
+│   │   │   └── make_o80_data.py          # 构建 super 内 4512 MiB 持久化 ext4+verity+journal 模板脚本
 │   │   ├── src/
 │   │   │   ├── stage1_board.h            # 板级编译期宏与默认槽位（Slot A）参数化抽象（默认保持 dijun 兼容）
 │   │   │   └── jinghu_modules.inc        # O80 多批次 HWID 校验与早期 vendor_boot 模块加载器
